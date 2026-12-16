@@ -1,0 +1,13 @@
+# Name,    Type, SubType,  Offset,   Size,     Flags
+# ESP-Mosaico layout 5 (Recovery ABI 2). The first 2 MiB belong to the board's
+# own system and match what Vibe Mode installs: its bootloader, otadata,
+# sysmeta (Vibe Mode settings), the vibe_mode test slot and the shared nvs.
+# XiaoTai is an ordinary IDEA in main_app (ota_0 at 0x210000), the slot that
+# Download IDEA installs; its Wi-Fi and binding are kept in nvs.
+otadata,   data, ota,      0x9000,   0x2000,
+phy_init,  data, phy,      0xb000,   0x1000,
+sysmeta,   data, nvs,      0xc000,   0x14000,
+vibe_mode, app,  test,     0x20000,  0x1c0000,
+coredump,  data, coredump, 0x1e0000, 0x20000,
+nvs,       data, nvs,      0x200000, 0x10000,
+main_app,  app,  ota_0,    0x210000, 0xdf0000,

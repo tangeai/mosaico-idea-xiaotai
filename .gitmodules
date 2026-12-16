@@ -1,0 +1,6 @@
+[submodule "submodule/xiaotai-esp32"]
+	path = submodule/xiaotai-esp32
+	url = https://github.com/tangeai/xiaotai-esp32.git
+[submodule "submodule/tirtc-esp-component"]
+	path = submodule/tirtc-esp-component
+	url = https://github.com/tangeai/tirtc-esp-component.git

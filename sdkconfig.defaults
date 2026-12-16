@@ -1,0 +1,15 @@
+# Settings this IDEA requires of the firmware. The XiaoTai SDK generates the
+# full configuration from its board and product files; tools/build.py checks
+# that every line below is in effect and stops the build otherwise.
+
+# ESP-Mosaico: ESP32-S31, 16 MB flash, 32 MB PSRAM.
+CONFIG_IDF_TARGET="esp32s31"
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_SPIRAM=y
+
+# Mosaico layout 5: the partition table at 0x8000 comes from partitions.csv.
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_OFFSET=0x8000
+
+# The TiRTC library was built for a 1000 Hz FreeRTOS tick.
+CONFIG_FREERTOS_HZ=1000

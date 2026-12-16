@@ -1,0 +1,55 @@
+{
+  "schema": "mosaico-ideas/project-release/1",
+  "project": {
+    "title": "探鸽小钛：微信通话、设备对讲、多人对讲，还能和 AI 聊天",
+    "content_type": "software",
+    "category_id": 29,
+    "tags": [
+      "微信通话",
+      "设备对讲",
+      "多人对讲",
+      "AI 对话",
+      "屏幕人物",
+      "TiRTC",
+      "XiaoTai"
+    ],
+    "external_links": [
+      {
+        "label": "GitHub · tangeai/mosaico-idea-xiaotai",
+        "url": "https://github.com/tangeai/mosaico-idea-xiaotai",
+        "platform": "github"
+      },
+      {
+        "label": "GitHub · tangeai/xiaotai-esp32",
+        "url": "https://github.com/tangeai/xiaotai-esp32",
+        "platform": "github"
+      }
+    ]
+  },
+  "firmware": "build/xiaotai-mosaico.irisfw",
+  "website": {
+    "readme": "website/readme.md",
+    "changelog": "CHANGELOG.md",
+    "covers": [
+      "website/images/01-cover.jpg",
+      "website/images/02-wechat-call.jpg",
+      "website/images/03-intercom.jpg",
+      "website/images/04-ai-chat.jpg",
+      "website/images/05-screens.jpg",
+      "website/images/06-get-started.jpg"
+    ]
+  },
+  "device": {
+    "default_locale": "zh-CN",
+    "presentations": {
+      "zh-CN": {
+        "mode": "prebuilt",
+        "display": "assets/device/zh-CN/display.json"
+      },
+      "en": {
+        "mode": "prebuilt",
+        "display": "assets/device/en/display.json"
+      }
+    }
+  }
+}
