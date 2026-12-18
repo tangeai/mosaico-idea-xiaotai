@@ -1,6 +1,7 @@
-# Settings this IDEA requires of the firmware. The XiaoTai SDK generates the
-# full configuration from its board and product files; tools/build.py checks
-# that every line below is in effect and stops the build otherwise.
+# Settings this IDEA requires of the firmware. The XiaoTai 3.0 project keeps
+# its own sdkconfig.defaults (and sdkconfig.tirtc for the TiRTC build);
+# tools/build.py checks that every line below is in effect and stops the
+# build otherwise.
 
 # ESP-Mosaico: ESP32-S31, 16 MB flash, 32 MB PSRAM.
 CONFIG_IDF_TARGET="esp32s31"

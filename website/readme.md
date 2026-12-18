@@ -1,89 +1,55 @@
-探鸽小钛是一个开源的 ESP32 固件，把 ESP-Mosaico 变成会打电话的桌面小伙伴：一键打到手机微信，手机也能打回来；家里几台设备之间直接对讲，或者建个房间一起说话；也能轻触屏幕，和屏幕里的原创人物“小钛”聊 AI。
+探鸽小钛是一个开源的 ESP32 固件，把 ESP-Mosaico 变成会打电话的桌面小伙伴。这一版是小钛 3.0 的开发版（3.0.0-dev），来自重写后的 [tangeai/xiaotai](https://github.com/tangeai/xiaotai)；IDEA 中心早先发布的 0.5.5 不再维护。这一版还没有在实板上取得运行结果，以[验证记录](https://github.com/tangeai/mosaico-idea-xiaotai/blob/main/docs/verification.md)为准。
 
-## 能做什么
+## 这一版有什么
 
-### 微信通话
-
-- **设备打到手机微信**：点首页右下的绿色电话，手机上的微信就会响铃，接起来就能说话。有几位微信联系人时，在「菜单 → 微信联系人」里选。
-- **手机打给设备**：在微信的“探鸽小钛”小程序里找到这台设备，点「语音通话」，设备响铃，点「接听」。
-
-第一次用：在“探鸽小钛”小程序里给设备起个名字，再点「授权微信通话」并允许提醒。
-
-### 设备对讲
-
-绑定在同一个账号下的探鸽小钛设备，会出现在彼此的通讯录里。点「菜单 → 通讯录」，选一台在线的设备，点「语音呼叫」，对方接听后就能说话。没接到的电话在「菜单 → 最近通话」里，可以回拨。
-
-### 多人对讲
-
-点「菜单 → 多人对讲」：
-
-1. 一台设备点「创建房间」，屏幕上出现六位房间号。
-2. 其他设备点「加入房间」，输入这个房间号。
-3. 按住「按住讲话」说话，松开就停，房间里的其他设备都能听到。
-
-### AI 对话
-
-轻触屏幕中间的小钛，开口说话，AI 的回答在屏幕上有字幕。对话使用探鸽小钛的云端服务，不需要自己准备大模型的密钥。
+- **开机自检**：点亮 480×480 方屏、读触摸、试麦克风和喇叭、连 Wi-Fi，结果显示在屏上，也打到板上 UART0 串口（模块右侧排针）。
+- **触屏界面**：设备在线后，屏幕切成中文触屏界面，底部三页「AI 对话 / 联系人 / 对讲」。
+- **AI 对话、设备互呼、多人对讲**：设备在线并已绑定小钛服务后可用；联系人页只列设备，不含微信联系人。
+- **只读串口控制台**（UART0）：`AT+VERSION`、`AT+STATUS`、`AT+MEM`、`AT+HAL` 查看版本、启动进度、内存和板卡状态。
 
 ## 开始用
 
-1. 在 Vibe Mode 里下载安装，板子重启后进入探鸽小钛。
-2. 屏幕显示“连接 Wi-Fi”时，用手机连上设备发出的 `XiaoTai-XXXX` 热点，打开 `http://192.168.6.1`，选家里的 2.4 GHz Wi-Fi 并填写密码。
-3. 屏幕出现六位验证码后，在微信里的“探鸽小钛”小程序或[探鸽小钛控制台](https://xiaotai.chat/devices)输入它，绑定设备。
+1. 安装后板子重启进入小钛。
+2. 3.0 基础版没有 USB 控制台，跑起来后电脑上看不到板子的 USB 设备；要重新烧写，按住 BOOT 再上电。
+3. 3.0 基础版自己不带配网，用板子上已经存好的 Wi-Fi：本固件存的、Vibe Mode 存的、或早期小钛固件存的，都只读。
+4. 通话、对讲和 AI 对话还需要设备已经绑定小钛服务。
 
-通话、对讲和 AI 对话都需要联网并绑定设备。
+屏幕文字是中文。
 
 ## 回到 Vibe Mode
 
-按住 AI 键再上电，等 Vibe Mode 出来后松开。这是板子自带的功能，探鸽小钛不会改动它；下次正常上电仍然进入探鸽小钛。
+按住 AI 键再上电，等 Vibe Mode 出来后松开。这是板子自带的功能，小钛不会改动它；下次正常上电仍然进入小钛。
 
 ## 源码
 
-探鸽小钛完全开源：[tangeai/mosaico-idea-xiaotai](https://github.com/tangeai/mosaico-idea-xiaotai) 是这个 IDEA 的工程，固件来自 [tangeai/xiaotai-esp32](https://github.com/tangeai/xiaotai-esp32)。
+探鸽小钛完全开源：[tangeai/mosaico-idea-xiaotai](https://github.com/tangeai/mosaico-idea-xiaotai) 是这个 IDEA 的工程，固件来自 [tangeai/xiaotai](https://github.com/tangeai/xiaotai)。
 
 ---
 
 ## English
 
-Tange XiaoTai (探鸽小钛) is open-source ESP32 firmware that turns ESP-Mosaico into a desk companion that makes calls: call a phone's WeChat with one tap and take calls back from it, talk between the devices in your home, or open a room so several devices can talk together. You can also tap XiaoTai, the original character on the screen, and chat with an AI.
+Tange XiaoTai (探鸽小钛) is open-source ESP32 firmware that turns ESP-Mosaico into a desk companion that makes calls. This is a development build of XiaoTai 3.0 (3.0.0-dev), from the rewritten [tangeai/xiaotai](https://github.com/tangeai/xiaotai); the 0.5.5 release published earlier in the IDEA Center is no longer maintained. This build has no run results from a board yet; see the [verification record](https://github.com/tangeai/mosaico-idea-xiaotai/blob/main/docs/verification.md).
 
-### What it does
+### What this build has
 
-**WeChat calls**
-
-- **Device to phone**: tap the green phone button at the bottom right of the home screen and WeChat rings on the phone. With several WeChat contacts, pick one under Menu → 微信联系人 (WeChat contacts).
-- **Phone to device**: in the Tange XiaoTai (探鸽小钛) WeChat mini program, find the device and tap 语音通话 (voice call); the device rings and you tap 接听 (answer).
-
-First time: in the Tange XiaoTai mini program, give the device a name, then tap 授权微信通话 (authorize WeChat calls) and allow the reminders.
-
-**Device intercom**
-
-Tange XiaoTai devices bound to the same account appear in each other's contacts. Open Menu → 通讯录 (contacts), pick an online device and tap 语音呼叫 (voice call). Missed calls are listed under Menu → 最近通话 (recent calls), where you can call back.
-
-**Group intercom**
-
-Open Menu → 多人对讲 (group intercom):
-
-1. On one device, tap 创建房间 (create room); a six-digit room number appears.
-2. On the other devices, tap 加入房间 (join room) and enter that number.
-3. Hold 按住讲话 (hold to talk) while speaking and release to stop; everyone in the room hears you.
-
-**AI chat**
-
-Tap XiaoTai in the middle of the screen and start talking; the AI's replies come with on-screen captions. It uses the Tange XiaoTai cloud service, so you do not need your own AI model key.
+- **Start-up checks**: lights the 480×480 screen, reads the touch panel, tries the microphone and speaker and joins Wi-Fi, showing the results on screen and on the board's UART0 serial port (right module header).
+- **Touch screen**: once the device is online, the screen switches to a Chinese touch interface with three tabs: AI chat, contacts and intercom.
+- **AI chat, device calls and group intercom**: available once the device is online and bound to the XiaoTai service; the contacts tab lists devices only, no WeChat contacts.
+- **Read-only serial console** (UART0): `AT+VERSION`, `AT+STATUS`, `AT+MEM` and `AT+HAL` show the version, start-up progress, memory and board state.
 
 ### Getting started
 
-1. Download and install it in Vibe Mode; the board restarts into Tange XiaoTai.
-2. When the screen shows "连接 Wi-Fi" (Connect Wi-Fi), join the device's `XiaoTai-XXXX` hotspot from your phone, open `http://192.168.6.1`, and pick your 2.4 GHz Wi-Fi network and password.
-3. When a six-digit code appears, enter it in the Tange XiaoTai (探鸽小钛) WeChat mini program or the [Tange XiaoTai console](https://xiaotai.chat/devices) to bind the device.
+1. After installation the board restarts into XiaoTai.
+2. The 3.0 basic build has no USB console; once it runs, the board's USB device disappears from the computer. To write the board again, hold BOOT while powering on.
+3. The 3.0 basic build has no Wi-Fi setup of its own. It joins a network the board already saved: its own, the one Vibe Mode saved, or the one an earlier XiaoTai firmware saved, all read-only.
+4. Calls, intercom and AI chat also need the device to be bound to the XiaoTai service.
 
-Calls, intercom and AI chat all need a network connection and a bound device. The on-screen text is in Chinese.
+The on-screen text is in Chinese.
 
 ### Back to Vibe Mode
 
-Hold the AI key while powering on, and release it when Vibe Mode appears. This is the board's own feature and Tange XiaoTai does not change it; a normal power-on still starts Tange XiaoTai.
+Hold the AI key while powering on, and release it when Vibe Mode appears. This is the board's own feature and XiaoTai does not change it; a normal power-on still starts XiaoTai.
 
 ### Source code
 
-Tange XiaoTai is open source: [tangeai/mosaico-idea-xiaotai](https://github.com/tangeai/mosaico-idea-xiaotai) is this IDEA's project, and the firmware comes from [tangeai/xiaotai-esp32](https://github.com/tangeai/xiaotai-esp32).
+Tange XiaoTai is open source: [tangeai/mosaico-idea-xiaotai](https://github.com/tangeai/mosaico-idea-xiaotai) is this IDEA's project, and the firmware comes from [tangeai/xiaotai](https://github.com/tangeai/xiaotai).

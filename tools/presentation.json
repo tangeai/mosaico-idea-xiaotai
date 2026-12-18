@@ -1,12 +1,12 @@
 {
   "zh-CN": {
     "name": "探鸽小钛",
-    "description": "会打电话的桌面小伙伴。\n微信通话、设备对讲、\n多人对讲，\n还能和 AI 聊天。",
+    "description": "会打电话的桌面小伙伴。\n设备对讲、多人对讲，\n还能和 AI 聊天。",
     "icon": "assets/idea-icons/xiaotai-device.png"
   },
   "en": {
     "name": "Tange XiaoTai",
-    "description": "A desk companion that makes calls: WeChat calls, device intercom, group intercom and AI chat.",
+    "description": "A desk companion that makes calls: device intercom, group intercom and AI chat.",
     "icon": "assets/idea-icons/xiaotai-device.png"
   }
 }

@@ -2,7 +2,7 @@
 
 Open a GitHub pull request for one focused change, and say what changed, why, and how you verified it. Use English commit messages.
 
-- **Firmware behavior** (calls, intercom, AI chat, the screen, the board package) lives in [tangeai/xiaotai-esp32](https://github.com/tangeai/xiaotai-esp32). Change it there, then move `submodule/xiaotai-esp32` here to the new commit.
+- **Firmware behavior** (calls, intercom, AI chat, the screen, the board package) lives in [tangeai/xiaotai](https://github.com/tangeai/xiaotai). Change it there, then move `submodule/xiaotai` here to the new commit.
 - **TiRTC library**: [tangeai/tirtc-esp-component](https://github.com/tangeai/tirtc-esp-component), then move `submodule/tirtc-esp-component`.
 - **This repository**: the build entry, the IDEA package input (`mosaico-ideas.json`, `website/`, `assets/`), `partitions.csv` and `sdkconfig.defaults`. Keep `README.md` and `README_CN.md` aligned section by section.
 

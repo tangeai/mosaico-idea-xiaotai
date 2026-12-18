@@ -1,11 +1,10 @@
 {
   "schema": "mosaico-ideas/project-release/1",
   "project": {
-    "title": "探鸽小钛：微信通话、设备对讲、多人对讲，还能和 AI 聊天",
+    "title": "探鸽小钛：设备对讲、多人对讲，还能和 AI 聊天",
     "content_type": "software",
     "category_id": 29,
     "tags": [
-      "微信通话",
       "设备对讲",
       "多人对讲",
       "AI 对话",
@@ -20,8 +19,8 @@
         "platform": "github"
       },
       {
-        "label": "GitHub · tangeai/xiaotai-esp32",
-        "url": "https://github.com/tangeai/xiaotai-esp32",
+        "label": "GitHub · tangeai/xiaotai",
+        "url": "https://github.com/tangeai/xiaotai",
         "platform": "github"
       }
     ]

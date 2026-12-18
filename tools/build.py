@@ -3,19 +3,24 @@
 """Build the XiaoTai IDEA for ESP-Mosaico in one command.
 
     python tools/build.py            # build, check, and write build/xiaotai-mosaico.irisfw
-    python tools/build.py --check    # only check the inputs (submodules, TiRTC library, ESP-IDF)
+    python tools/build.py --check    # only check the inputs (submodules, TiRTC files, ESP-IDF)
 
-The firmware comes from the pinned XiaoTai SDK (submodule/xiaotai-esp32,
-product xiaotai-mosaico on board espressif/esp-mosaico). Its TiRTC library is
-the ESP-IDF 6.1 / ESP32-S31 library shipped in the public TiRTC component
-(submodule/tirtc-esp-component); this script copies it, unchanged, to where
-the SDK build looks for it and checks it against the SDK's build contract.
+The firmware is XiaoTai 3.0's ESP-Mosaico project
+(submodule/xiaotai, firmware/esp-idf/esp32s31/mosaico-s31-xiaotai), built with
+TiRTC. Its TiRTC files are the ESP-IDF 6.1 / ESP32-S31 files of the public
+TiRTC component (submodule/tirtc-esp-component), at the commit XiaoTai's
+net/rtc/sources.json names; this script copies them, unchanged, into
+build/tirtc/ and has XiaoTai's own tool verify their SHA-256.
+
+The ESP-IDF build lives in build/sdk/; its sdkconfig and dependencies.lock are
+written to build/ (the lock starts as a copy of the project's and must stay
+equal to it), so the submodule keeps its committed files.
 
 After the build it checks that:
 - every line of sdkconfig.defaults is in the effective configuration;
-- the build's partition table equals partitions.csv (Mosaico layout 5);
+- the project's partition table equals partitions.csv (Mosaico layout 5);
 - the image keeps the two ESP32-S31 start-up fixes (see docs/build.md);
-- the System Update package names main_app and carries no bootloader.
+- the System Update package writes the partition table and main_app only.
 """
 import argparse
 import hashlib
@@ -28,15 +33,15 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-SDK = ROOT / "submodule" / "xiaotai-esp32"
-TIRTC = ROOT / "submodule" / "tirtc-esp-component" / "tirtc"
-PRODUCT = "xiaotai-mosaico"
-BOARD = "espressif/esp-mosaico"
-LINE = "6.1"
-TARGET = "esp32s31"
+SDK = ROOT / "submodule" / "xiaotai"
+COMPONENT = ROOT / "submodule" / "tirtc-esp-component"
+PROJECT = SDK / "firmware" / "esp-idf" / "esp32s31" / "mosaico-s31-xiaotai"
+TIRTC_ID = "esp32s31-idf6.1"
 OUTPUT = ROOT / "build"
+BUILD = OUTPUT / "sdk"
+PACKAGE = "xiaotai-mosaico.irisfw"
 # Symbols of the start-up fixes the image must keep (docs/build.md#start-up-fixes).
-REQUIRED_SYMBOLS = ("launcher_power_bbpll", "xiaotai_port_cache_arbiter_link")
+REQUIRED_SYMBOLS = ("boot_contract_power_bbpll", "xiaotai_port_cache_arbiter_link")
 
 
 class BuildError(RuntimeError):
@@ -48,8 +53,13 @@ def sha256(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def run(command, **kwargs):
+    print("+ " + " ".join(str(part) for part in command), flush=True)
+    subprocess.run([str(part) for part in command], check=True, **kwargs)
+
+
 def check_submodules():
-    for path in (SDK, TIRTC.parent):
+    for path in (SDK, COMPONENT):
         if not (path / ".git").exists():
             raise BuildError(f"{path.relative_to(ROOT)} is empty: run `git submodule update --init`")
     status = subprocess.run(["git", "-C", str(ROOT), "submodule", "status"], capture_output=True, text=True,
@@ -61,33 +71,19 @@ def check_submodules():
 
 
 def stage_tirtc():
-    """Copy the public TiRTC library into the SDK's package folder and check it."""
-    catalogue = json.loads((SDK / "components/tirtc_sdk/packages.json").read_text(encoding="utf-8"))
-    entry = catalogue["lines"][LINE]["packages"][f"generic-{TARGET}"]
-    contract = json.loads((SDK / "components/tirtc_sdk" / entry["contract"]).read_text(encoding="utf-8"))
-    public = json.loads((TIRTC / f"contracts/{LINE}/{TARGET}.json").read_text(encoding="utf-8"))
-    if public != contract:
-        raise BuildError("the TiRTC component and the XiaoTai SDK disagree on the ESP32-S31 build contract")
-    source = TIRTC / "lib" / LINE / TARGET
-    library = source / "libTiRTC.a"
-    if sha256(library) != contract["sha256"]:
-        raise BuildError(f"{library.relative_to(ROOT)} differs from the build contract")
-    target = SDK / "components/tirtc_sdk/packages" / entry["path"].rsplit("/", 1)[-1]
-    files = {Path("lib/libTiRTC.a"): library}
-    for name in ("build-contract.env", "build-info.env"):
-        files[Path("manifest") / name] = source / name
-    for header in sorted((TIRTC / "include/tirtc").glob("*.h")):
-        files[Path("include/tirtc") / header.name] = header
-    for relative, origin in files.items():
-        destination = target / relative
-        if destination.is_file() and sha256(destination) == sha256(origin):
-            continue
+    """Copy the TiRTC files XiaoTai names from the pinned component and verify them."""
+    sources = json.loads((SDK / "net/rtc/sources.json").read_text(encoding="utf-8"))
+    entry = next(item for item in sources["components"] if item["id"] == TIRTC_ID)
+    pinned = subprocess.run(["git", "-C", str(COMPONENT), "rev-parse", "HEAD"], capture_output=True, text=True,
+                            check=True).stdout.strip()
+    if pinned != entry["commit"]:
+        raise BuildError(f"submodule/tirtc-esp-component is at {pinned}; XiaoTai expects {entry['commit']}")
+    target = OUTPUT / "tirtc" / TIRTC_ID
+    for name, item in entry["files"].items():
+        destination = target / name
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(origin, destination)
-    for name, digest in contract.get("headers", {}).items():
-        header = target / "include/tirtc" / name
-        if not header.is_file() or sha256(header) != digest:
-            raise BuildError(f"TiRTC header {name} differs from the build contract")
+        shutil.copyfile(COMPONENT / item["path"], destination)
+    run([sys.executable, SDK / "tools/tirtc_sources.py", "verify", TIRTC_ID, target])
     return target
 
 
@@ -110,37 +106,55 @@ def read_config(path):
     return values
 
 
-def check_build(out):
+def rows(path):
+    return [[cell.strip() for cell in line.split(",")]
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")]
+
+
+def build(idf, tirtc):
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    lock = OUTPUT / "dependencies.lock"
+    if not lock.is_file():
+        shutil.copyfile(PROJECT / "dependencies.lock", lock)
+    idf_py = [sys.executable, idf / "tools/idf.py", "-C", PROJECT, "-B", BUILD,
+              f"-DSDKCONFIG={(OUTPUT / 'sdkconfig').as_posix()}",
+              f"-DDEPENDENCIES_LOCK={lock.as_posix()}",
+              f"-DXIAOTAI_TIRTC_DIR={tirtc.as_posix()}"]
+    if not (BUILD / "CMakeCache.txt").is_file():
+        run(idf_py + ["--preview", "set-target", "esp32s31"])
+    run(idf_py + ["build"])
+    if lock.read_bytes().replace(b"\r\n", b"\n") != (PROJECT / "dependencies.lock").read_bytes().replace(b"\r\n", b"\n"):
+        raise BuildError("the resolved dependencies differ from the project's dependencies.lock")
+    run([sys.executable, SDK / "tools/firmware/irisfw_package.py", BUILD, "--project", PROJECT])
+
+
+def check_build():
     wanted = read_config(ROOT / "sdkconfig.defaults")
-    effective = read_config(out / "sdkconfig")
+    effective = read_config(OUTPUT / "sdkconfig")
     wrong = {key: (value, effective.get(key)) for key, value in wanted.items()
              if effective.get(key, "n") != value}
     if wrong:
         raise BuildError(f"sdkconfig.defaults not in effect: {wrong}")
+    if rows(ROOT / "partitions.csv") != rows(PROJECT / "partitions.csv"):
+        raise BuildError("partitions.csv differs from the project's Mosaico layout")
 
-    def rows(path):
-        return [[cell.strip() for cell in line.split(",")]
-                for line in path.read_text(encoding="utf-8").splitlines()
-                if line.strip() and not line.lstrip().startswith("#")]
-    if rows(ROOT / "partitions.csv") != rows(SDK / "boards" / BOARD / "partitions.csv"):
-        raise BuildError("partitions.csv differs from the board package's Mosaico layout")
-
-    description = json.loads((out / "project_description.json").read_text(encoding="utf-8"))
+    description = json.loads((BUILD / "project_description.json").read_text(encoding="utf-8"))
     nm = Path(description["c_compiler"]).with_name("riscv32-esp-elf-nm" + (".exe" if os.name == "nt" else ""))
-    elf = out / description["app_elf"]
+    elf = BUILD / description["app_elf"]
     symbols = subprocess.run([str(nm), str(elf)], capture_output=True, text=True, check=True).stdout
     names = {line.split()[-1] for line in symbols.splitlines() if line.strip()}
     missing = [name for name in REQUIRED_SYMBOLS if name not in names]
     if missing:
         raise BuildError(f"the image lacks the ESP32-S31 start-up fixes: {missing}")
 
-    package = out / f"{PRODUCT}.irisfw"
+    package = BUILD / "app.irisfw"
     with zipfile.ZipFile(package) as archive:
         manifest = json.loads(archive.read("manifest.json"))
     offsets = sorted(component["target_offset"] for component in manifest["components"])
-    if offsets[0] != 0x8000 or any(offset < 0x210000 for offset in offsets[1:]):
-        raise BuildError(f"{package.name} writes below main_app: {[hex(offset) for offset in offsets]}")
-    return package, manifest, elf
+    if offsets != [0x8000, 0x210000]:
+        raise BuildError(f"{package.name} writes {[hex(offset) for offset in offsets]}, not 0x8000 and 0x210000")
+    return package, manifest, elf, description
 
 
 def main(argv=None):
@@ -149,25 +163,25 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         check_submodules()
-        package_dir = stage_tirtc()
-        print(f"TiRTC library ready: {package_dir.relative_to(ROOT).as_posix()}")
+        tirtc = stage_tirtc()
         idf = check_idf()
         if args.check:
             print(f"ESP-IDF: {idf}")
             return 0
-        subprocess.run([sys.executable, str(SDK / "scripts/build.py"), BOARD, "--idf", LINE], cwd=SDK, check=True)
-        out = SDK / "build" / PRODUCT / f"sdk-firmware-idf{LINE}"
-        package, manifest, elf = check_build(out)
-        OUTPUT.mkdir(exist_ok=True)
-        shutil.copyfile(package, OUTPUT / package.name)
-        shutil.copyfile(out / f"{PRODUCT.replace('-', '_')}.bin", OUTPUT / f"{PRODUCT}-main_app.bin")
-        record = {"release": manifest["release"], "irisfw": package.name, "irisfw_sha256": sha256(package),
-                  "elf_sha256": sha256(elf), "sdk_build": out.relative_to(ROOT).as_posix()}
+        build(idf, tirtc)
+        package, manifest, elf, description = check_build()
+        shutil.copyfile(package, OUTPUT / PACKAGE)
+        image = BUILD / description["app_bin"]
+        shutil.copyfile(image, OUTPUT / "xiaotai-mosaico-main_app.bin")
+        record = {"release": manifest["release"], "irisfw": PACKAGE, "irisfw_sha256": sha256(package),
+                  "image_bytes": image.stat().st_size, "elf_sha256": sha256(elf),
+                  "xiaotai": subprocess.run(["git", "-C", str(SDK), "rev-parse", "HEAD"], capture_output=True,
+                                            text=True, check=True).stdout.strip()}
         (OUTPUT / "build.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(record, indent=2))
         return 0
-    except (BuildError, subprocess.CalledProcessError) as error:
-        print(f"build failed: {error}", file=sys.stderr)
+    except (BuildError, subprocess.CalledProcessError, StopIteration) as error:
+        print(f"build failed: {error!r}", file=sys.stderr)
         return 1
 
 
